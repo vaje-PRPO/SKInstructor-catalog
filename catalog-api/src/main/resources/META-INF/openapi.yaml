@@ -1,0 +1,265 @@
+openapi: 3.1.0
+info:
+  title: SKInstructor - Catalog Service API
+  description: Mikrostoritev za upravljanje profilov smučarskih učiteljev, njihovih lokacij in cen.
+  version: 1.0.0
+  contact:
+    name: SKInstructor Team - Catalog Owner
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Lokalno razvojno okolje
+
+tags:
+  - name: Teachers
+    description: Upravljanje profilov smučarskih učiteljev
+
+paths:
+  /teachers:
+    get:
+      tags:
+        - Teachers
+      summary: Seznam učiteljev z možnostjo filtriranja
+      description: Vrne seznam vseh registriranih smučarskih učiteljev. Omogoča filtriranje glede na smučišče, najvišjo ceno na uro in jezik.
+      operationId: getTeachers
+      parameters:
+        - name: resort
+          in: query
+          description: Filtriranje po imenu smučišča (npr. Kranjska Gora, Vogel, Krvavec)
+          required: false
+          schema:
+            type: string
+            example: Kranjska Gora
+        - name: maxPrice
+          in: query
+          description: Maksimalna cena na uro v EUR
+          required: false
+          schema:
+            type: number
+            format: double
+            minimum: 0
+            example: 50.0
+        - name: language
+          in: query
+          description: Filtriranje po jeziku poučevanja (npr. sl, en, de, it)
+          required: false
+          schema:
+            type: string
+            example: sl
+      responses:
+        '200':
+          description: Uspešno pridobljen seznam učiteljev
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeacherResponse'
+        '400':
+          description: Neveljavni iskalni parametri
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+    post:
+      tags:
+        - Teachers
+      summary: Registracija novega učitelja
+      description: Ustvari nov profil smučarskega učitelja v katalogu.
+      operationId: createTeacher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+      responses:
+        '201':
+          description: Učitelj uspešno ustvarjen
+          headers:
+            Location:
+              description: URI novoustvarjenega vira
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherResponse'
+        '400':
+          description: Neveljavni vhodni podatki (napaka pri validaciji)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+  /teachers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Enolični identifikator učitelja (Long)
+        schema:
+          type: integer
+          format: int64
+          example: 1
+
+    get:
+      tags:
+        - Teachers
+      summary: Podrobnosti posameznega učitelja
+      description: Vrne vse podatke o izbranem smučarskem učitelju glede na njegov ID.
+      operationId: getTeacherById
+      responses:
+        '200':
+          description: Podrobnosti učitelja najdene
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherResponse'
+        '404':
+          description: Učitelj s podanim ID-jem ne obstaja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+    put:
+      tags:
+        - Teachers
+      summary: Posodobitev podatkov učitelja
+      description: Popolna posodobitev profila obstoječega smučarskega učitelja.
+      operationId: updateTeacher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+      responses:
+        '200':
+          description: Profil učitelja uspešno posodobljen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherResponse'
+        '400':
+          description: Neveljavni vhodni podatki
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Učitelj s podanim ID-jem ne obstaja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+    delete:
+      tags:
+        - Teachers
+      summary: Izbris profila učitelja
+      description: Trajno izbriše profil učitelja iz kataloga.
+      operationId: deleteTeacher
+      responses:
+        '204':
+          description: Profil uspešno izbrisan (brez vsebine v odgovoru)
+        '404':
+          description: Učitelj s podanim ID-jem ne obstaja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+components:
+  schemas:
+    TeacherRequest:
+      type: object
+      description: Podatki za ustvarjanje ali posodobitev učitelja
+      required:
+        - name
+        - surname
+        - resort
+        - price_per_hour
+        - languages
+        - license_level
+        - contact_email
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: Janez
+        surname:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: Novak
+        resort:
+          type: string
+          description: Smučišče, kjer učitelj deluje
+          example: Kranjska Gora
+        price_per_hour:
+          type: number
+          format: double
+          minimum: 0
+          description: Cena ure poučevanja v EUR
+          example: 45.0
+        languages:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: Seznam jezikov, v katerih učitelj poučuje
+          example: ["sl", "en", "de"]
+        license_level:
+          type: string
+          description: Stopnja licence učitelja smučanja
+          enum: [MPU1, MPU2, MPU3, ISIA]
+          example: ISIA
+        bio:
+          type: string
+          maxLength: 2000
+          description: Kratek opis izkušenj in pristopa k učenju
+          example: Učitelj smučanja z 10-letnimi izkušnjami učenja otrok in odraslih.
+        contact_email:
+          type: string
+          format: email
+          example: janez.novak@skinstructor.si
+
+    TeacherResponse:
+      allOf:
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: Enolični identifikator učitelja
+              example: 1
+        - $ref: '#/components/schemas/TeacherRequest'
+
+    ProblemDetail:
+      type: object
+      description: Standardiziran zapis napake po RFC 9457
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://skinstructor.si/errors/not-found
+        title:
+          type: string
+          example: Vir ni bil najden
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: Učitelj z ID-jem 1 ne obstaja.
+        instance:
+          type: string
+          format: uri
+          example: /api/v1/teachers/1
