@@ -10,9 +10,9 @@ Mikrostoritev `catalog-service` je del porazdeljene spletne aplikacije **SKInstr
 ## Tehnološki sklad
 
 * **Jezik:** Java 25 LTS
-* **Ogrodje:** Spring Boot 
+* **Ogrodje:** Quarkus 3.40 (Jakarta REST, CDI) 
 * **Gradnja:** Maven (`./mvnw`)
-* **Podatkovna baza:** PostgreSQL (`catalog_db`)
+* **Podatkovni nivo:** trenutno mock repozitorij v pomnilniku; PostgreSQL (`catalog_db`) z JPA sledi
 * **API specifikacija:** OpenAPI 3.1 (`openapi.yaml`)
 
 ## REST API končne točke
@@ -27,6 +27,12 @@ Osnovna pot: `/api/v1`
 
 Celotna pogodba vmesnika je definirana v datoteki `openapi.yaml`.
 
+## Struktura modulov
+
+* `catalog-persistence` — entiteta in `TeacherRepozitorij` z mock implementacijo
+* `catalog-services` — poslovna logika (CDI zrna) in unit testi
+* `catalog-api` — REST vmesniki, generirani iz `openapi.yaml`, in njihova implementacija
+
 ## Lokalni zagon in razvoj
 
 ### Predpogoji
@@ -34,8 +40,36 @@ Celotna pogodba vmesnika je definirana v datoteki `openapi.yaml`.
 * Nameščen Docker (za lokalno instanco baze PostgreSQL in Dev Services)
 
 ### Zagon v razvojnem načinu
-Repozitorij uporablja Maven Wrapper, zato lokalna namestitev Mavna ni potrebna.
-
-Za zagon aplikacije (Quarkus Dev Mode):
 ```bash
-./mvnw quarkus:dev
+./mvnw install -DskipTests
+cd catalog-api
+../mvnw quarkus:dev
+```
+Aplikacija je nato dosegljiva na `http://localhost:8080/api/v1/teachers`.
+
+### Testi
+```bash
+./mvnw verify
+```
+
+### Podatkovna baza (PostgreSQL v Dockerju)
+
+Za razvoj potrebuješ Docker. Bazo zaženeš iz korena projekta:
+
+```bash
+docker compose up -d
+```
+
+Podatki za povezavo (samo za lokalni razvoj):
+
+| Nastavitev | Vrednost |
+|---|---|
+| Gostitelj | `localhost` |
+| Vrata | `5432` |
+| Baza | `catalog_db` |
+| Uporabnik | `catalog` |
+| Geslo | `catalog` |
+
+Ustavitev baze: `docker compose down` (podatki ostanejo). Z `docker compose down -v` se izbrišejo tudi podatki.
+
+Aplikacija se na to bazo še ne povezuje. Povezava pride v naslednjem koraku (JPA).
