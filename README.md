@@ -12,7 +12,7 @@ Mikrostoritev `catalog-service` je del porazdeljene spletne aplikacije **SKInstr
 * **Jezik:** Java 25 LTS
 * **Ogrodje:** Quarkus 3.40 (Jakarta REST, CDI) 
 * **Gradnja:** Maven (`./mvnw`)
-* **Podatkovni nivo:** trenutno mock repozitorij v pomnilniku; PostgreSQL (`catalog_db`) z JPA sledi
+* **Podatkovni nivo:** PostgreSQL z JPA (Panache), migracije z Liquibase
 * **API specifikacija:** OpenAPI 3.1 (`openapi.yaml`)
 
 ## REST API končne točke
@@ -32,6 +32,7 @@ Celotna pogodba vmesnika je definirana v datoteki `openapi.yaml`.
 * `catalog-persistence` — entiteta in `TeacherRepozitorij` z mock implementacijo
 * `catalog-services` — poslovna logika (CDI zrna) in unit testi
 * `catalog-api` — REST vmesniki, generirani iz `openapi.yaml`, in njihova implementacija
+* `catalog-jpa` — Panache repozitorij (`TeacherJpaRepozitorij`) in Liquibase changelog
 
 ## Lokalni zagon in razvoj
 
@@ -72,4 +73,4 @@ Podatki za povezavo (samo za lokalni razvoj):
 
 Ustavitev baze: `docker compose down` (podatki ostanejo). Z `docker compose down -v` se izbrišejo tudi podatki.
 
-Aplikacija se na to bazo še ne povezuje. Povezava pride v naslednjem koraku (JPA).
+Aplikacija se v razvojnem načinu (`quarkus:dev`) poveže na to bazo, struktura tabel se ustvari z Liquibase ob zagonu. Pri testih (`./mvnw verify`) Quarkus bazo zažene sam (Dev Services), zato mora teči Docker.

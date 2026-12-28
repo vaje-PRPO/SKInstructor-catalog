@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import si.skinstructor.catalog.persistence.TeacherEntiteta;
 import si.skinstructor.catalog.persistence.TeacherRepozitorij;
+import jakarta.transaction.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,11 +30,13 @@ public class TeacherStoritev {
         return repozitorij.najdiPoId(id);
     }
 
+    @Transactional
     public TeacherEntiteta ustvariUcitele(TeacherEntiteta nov) {
         nov.id = null;
         return repozitorij.shrani(nov);
     }
 
+    @Transactional
     public Optional<TeacherEntiteta> posodobiUcitele(Long id, TeacherEntiteta podatki) {
         return repozitorij.najdiPoId(id).map(obstojeci -> {
             obstojeci.name = podatki.name;
@@ -48,6 +51,7 @@ public class TeacherStoritev {
         });
     }
 
+    @Transactional
     public boolean izbrisiUcitele(Long id) {
         return repozitorij.izbrisi(id);
     }
