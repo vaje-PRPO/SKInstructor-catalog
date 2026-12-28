@@ -11,6 +11,7 @@
 
     <modules>
         <module>catalog-persistence</module>
+        <module>catalog-jpa</module>
         <module>catalog-services</module>
         <module>catalog-api</module>
     </modules>
