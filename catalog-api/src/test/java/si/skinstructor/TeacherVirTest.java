@@ -4,6 +4,8 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -14,23 +16,25 @@ class TeacherVirTest {
 
     private static final String BASE = "/api/v1/teachers";
 
-    private static final String TELO = """
-            {
-              "name": "Janez",
-              "surname": "Novak",
-              "resort": "Vogel",
-              "price_per_hour": 45.0,
-              "languages": ["sl", "en"],
-              "license_level": "ISIA",
-              "bio": "Opis",
-              "contact_email": "janez@skinstructor.si"
-            }
-            """;
+    private String telo(String resort) {
+        return """
+                {
+                  "name": "Janez",
+                  "surname": "Novak",
+                  "resort": "%s",
+                  "price_per_hour": 45.0,
+                  "languages": ["sl", "en"],
+                  "license_level": "ISIA",
+                  "bio": "Opis",
+                  "contact_email": "%s@skinstructor.si"
+                }
+                """.formatted(resort, UUID.randomUUID());
+    }
 
-    private int ustvariUcitelja() {
+    private int ustvariUcitelja(String resort) {
         return given()
                 .contentType(ContentType.JSON)
-                .body(TELO)
+                .body(telo(resort))
                 .when().post(BASE)
                 .then()
                 .statusCode(201)
@@ -49,7 +53,7 @@ class TeacherVirTest {
     void testCreateTeacherEndpoint() {
         given()
                 .contentType(ContentType.JSON)
-                .body(TELO)
+                .body(telo("Vogel"))
                 .when().post(BASE)
                 .then()
                 .statusCode(201)
@@ -61,7 +65,7 @@ class TeacherVirTest {
 
     @Test
     void testGetTeacherByIdEndpoint() {
-        int id = ustvariUcitelja();
+        int id = ustvariUcitelja("Vogel");
 
         given().when().get(BASE + "/" + id)
                 .then().statusCode(200)
@@ -77,13 +81,52 @@ class TeacherVirTest {
     }
 
     @Test
+    void testUpdateTeacherEndpoint() {
+        int id = ustvariUcitelja("Vogel");
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(telo("Krvavec"))
+                .when().put(BASE + "/" + id)
+                .then()
+                .statusCode(200)
+                .body("id", equalTo(id))
+                .body("resort", equalTo("Krvavec"));
+    }
+
+    @Test
     void testDeleteTeacherEndpoint() {
-        int id = ustvariUcitelja();
+        int id = ustvariUcitelja("Vogel");
 
         given().when().delete(BASE + "/" + id)
                 .then().statusCode(204);
 
         given().when().get(BASE + "/" + id)
                 .then().statusCode(404);
+    }
+
+    @Test
+    void testFiltriranjePoSmuciscuJezikuInCeni() {
+        String resort = "Resort-" + UUID.randomUUID();
+        ustvariUcitelja(resort);
+
+        given().queryParam("resort", resort)
+                .queryParam("language", "sl")
+                .queryParam("maxPrice", 50)
+                .when().get(BASE)
+                .then().statusCode(200)
+                .body("size()", equalTo(1));
+
+        given().queryParam("resort", resort)
+                .queryParam("maxPrice", 10)
+                .when().get(BASE)
+                .then().statusCode(200)
+                .body("size()", equalTo(0));
+
+        given().queryParam("resort", resort)
+                .queryParam("language", "de")
+                .when().get(BASE)
+                .then().statusCode(200)
+                .body("size()", equalTo(0));
     }
 }
