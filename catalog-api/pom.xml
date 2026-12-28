@@ -24,6 +24,11 @@
             <artifactId>catalog-persistence</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>si.skinstructor</groupId>
+            <artifactId>catalog-jpa</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- REST in JSON -->
         <dependency>
