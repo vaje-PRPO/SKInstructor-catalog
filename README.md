@@ -74,3 +74,16 @@ Podatki za povezavo (samo za lokalni razvoj):
 Ustavitev baze: `docker compose down` (podatki ostanejo). Z `docker compose down -v` se izbrišejo tudi podatki.
 
 Aplikacija se v razvojnem načinu (`quarkus:dev`) poveže na to bazo, struktura tabel se ustvari z Liquibase ob zagonu. Pri testih (`./mvnw verify`) Quarkus bazo zažene sam (Dev Services), zato mora teči Docker.
+
+## Docker slika
+
+Storitev je zapakirana z večstopenjskim `Dockerfile` (stopnja 1: gradnja z Mavnom, stopnja 2: izvajanje na JRE).
+
+```bash
+docker build -t catalog-service:local .
+docker compose --profile app up --build -d
+```
+
+Aplikacija je nato na `http://localhost:8080/api/v1/teachers`. Ustavitev: `docker compose --profile app down`.
+
+Konfiguracija baze se v vsebniku poda s spremenljivkami okolja `QUARKUS_DATASOURCE_JDBC_URL`, `QUARKUS_DATASOURCE_USERNAME` in `QUARKUS_DATASOURCE_PASSWORD`. Testi se ne izvajajo med gradnjo slike, ampak v CI.
